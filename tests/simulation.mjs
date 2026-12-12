@@ -4,7 +4,9 @@ import {ENEMY_KINDS,makeEnemy} from '../game/src/enemies.js';
 import {RELICS,POTIONS} from '../game/src/relics.js';
 import {generateActMap} from '../game/src/map.js';
 import {mulberry32} from '../game/src/random.js';
-import {createRun} from '../game/src/run.js';
+import {createRun,enterNode,afterBattle,continueRoad,addCardToDeck} from '../game/src/run.js';
+import {reachableNodes} from '../game/src/map.js';
+import {upgradeCard} from '../game/src/cards.js';
 import {startCombat,playCard,endPlayerTurn} from '../game/src/combat.js';
 assert.equal(Object.keys(CARD_LIBRARY).length,36);
 assert.equal(starterDeck().length,10);
@@ -29,4 +31,12 @@ for(let seed=1;seed<=24;seed++){
   }
  }
 }
-assert.equal(combats,144);assert.ok(intents>0);console.log(`PASS: ${Object.keys(CARD_LIBRARY).length} cards, ${Object.keys(ENEMY_KINDS).length} enemy profiles, ${RELICS.length} relics, 20×3 boss maps, ${combats} simulated combats, ${turns} player turns; piles conserved and energy stayed nonnegative.`);
+assert.equal(combats,144);assert.ok(intents>0);
+const run=createRun(7);run.screen='map';let rooms=0,routeGuard=0;
+while(!['victory','defeat'].includes(run.screen)&&routeGuard++<30){let choices=reachableNodes(run),node=choices[0];if(run.row===3)node=choices.find(n=>n.type==='elite')||choices.find(n=>n.type==='rest')||choices[0];enterNode(run,node.id);rooms++;
+ if(run.screen==='combat'){let guard=0;while(run.screen==='combat'&&guard++<18){const cards=[...run.hand].sort((a,b)=>{const score=c=>((c.effects.damage||0)*(c.effects.hits||1)+(c.effects.vulnerable||0)*3+(c.effects.poison||0)*2+(c.effects.block||0)*.65+(c.effects.energy||0)*7+(c.cost==='X'?run.energy:0))/(c.cost==='X'?Math.max(1,run.energy):Math.max(.5,c.cost));return score(b)-score(a);});for(const c of cards){const i=run.hand.indexOf(c);if(i>=0&&run.energy>=(c.cost==='X'?0:c.cost))playCard(run,i,Math.max(0,run.enemies.findIndex(e=>e.hp>0)));if(run.screen!=='combat')break;}if(run.screen==='combat')endPlayerTurn(run);}assert.ok(guard<=18,`route combat stalled on floor ${run.floor} (${run.screen}) at ${run.player.hp} HP vs ${run.enemies[0]?.hp} enemy HP`);if(run.screen==='battleWon'){afterBattle(run);if(run.screen==='reward'){addCardToDeck(run,run.rewards.find(c=>c.rarity==='rare')||run.rewards[0]);continueRoad(run);}}}
+ else if(run.screen==='rest'){if(run.player.hp<70)run.player.hp=Math.min(run.player.maxHP,run.player.hp+30);else run.deck[0]=upgradeCard(run.deck[0]);continueRoad(run);}
+ else if(run.screen==='shop'){if(run.shopRelic&&run.gold>=120)run.relics.push(run.shopRelic.id);if(run.gold>=55)addCardToDeck(run,run.shopCards[0]);continueRoad(run);}
+ else if(run.screen==='event'){run.player.hp=Math.min(run.player.maxHP,run.player.hp+15);continueRoad(run);}else if(run.screen==='treasure')continueRoad(run);
+}
+assert.equal(run.screen,'victory',`seeded route ends at ${run.screen} on floor ${run.floor}`);assert.equal(run.floor,15);assert.ok(rooms<=15);console.log(`PASS: ${Object.keys(CARD_LIBRARY).length} cards, ${Object.keys(ENEMY_KINDS).length} enemy profiles, ${RELICS.length} relics, 20×3 boss maps, ${combats} simulated combats, ${turns} player turns; piles conserved, energy stayed nonnegative, seed 7 reached victory at floor ${run.floor}.`);

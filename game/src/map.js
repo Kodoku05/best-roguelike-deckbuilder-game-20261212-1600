@@ -1,0 +1,3 @@
+export const nodeLabel=t=>({fight:'Crossing',elite:'The Unpaid',rest:'Warm embers',shop:'Salt merchant',event:'Lost testament',treasure:'Sealed coffer',boss:'TOLLKEEPER PRIME'})[t];
+export function generateActMap(rng,act){const rows=[];for(let row=0;row<5;row++){const nodes=[];for(let col=0;col<(row===4?1:3);col++){let type=row===4?'boss':row===0?'fight':row===3?['rest','elite','shop'][col]:['fight','event','treasure','rest','shop'][Math.floor(rng()*5)];nodes.push({id:`${act}-${row}-${col}`,row,col,type,floor:act*5+row+1,visited:false});}rows.push(nodes);}return rows;}
+export function reachableNodes(s){return s.map[s.row+1]||[];}

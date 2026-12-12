@@ -1,0 +1,1 @@
+{"type":"module","scripts":{"start":"node serve.ts","test":"node tests/simulation.mjs"}}

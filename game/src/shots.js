@@ -1,0 +1,10 @@
+import {makeCard} from './cards.js';
+import {makeEnemy,chooseIntent} from './enemies.js';
+import {startCombat,playCard,applyDamage} from './combat.js';
+import {enterNode,afterBattle,continueRoad} from './run.js';
+import {generateActMap} from './map.js';
+export function applyShotMode(s,mode){if(!mode)return;s.gold=146;s.relics=['seal','spark','barb'];s.deck.push(...['key','veil','interest','anchor','ledger'].map(id=>makeCard(id)));s.act=0;s.row=2;s.floor=4;s.map.slice(0,3).forEach(row=>row[1].visited=true);s.player.hp=67;
+if(mode==='map'){s.maps[0].forEach(row=>row[row.length===1?0:1].visited=true);s.act=1;s.row=1;s.floor=7;s.map=generateActMap(s.rng,1);s.maps[1]=s.map;s.map.slice(0,2).forEach(row=>row[1].visited=true);s.screen='map';return;}
+if(mode==='reward'){startCombat(s,[makeEnemy('moth')]);s.currentNode={type:'fight'};s.enemies[0].hp=0;s.screen='battleWon';s.elite=true;afterBattle(s);s.rewards=['venom','twice','contract'].map(id=>makeCard(id));return;}
+if(mode==='boss'){s.act=2;s.row=4;s.floor=15;s.relics=['seal','spark','lens','heart','barb','coin','ember','fang'];s.gold=238;s.player.hp=58;startCombat(s,[makeEnemy('prime',2,15)],false,true);s.enemies[0].poison=8;s.enemies[0].vulnerable=2;s.enemies[0].hp=168;s.player.block=14;s.energy=3;s.hand=['decree','lock','key','venom','siphon'].map(id=>makeCard(id,true));s.deck.push(...s.hand);s.draw=s.deck.slice(5).map(c=>({...c}));s.discard=[];s.exhaust=[];s.log=['The Ninth Decree is ready. Prime is charging a 36-damage toll.'];return;}
+startCombat(s,[makeEnemy('moth',0,4),makeEnemy('dredger',0,4)]);s.enemies[0].step=0;chooseIntent(s.enemies[0]);s.enemies[0].intent.value=14;s.enemies[1].step=2;chooseIntent(s.enemies[1]);s.enemies[1].intent={type:'multi',value:6,hits:3};s.hand=['ember','salt','chain','brine','key'].map(id=>makeCard(id));s.deck=[...s.hand,...s.deck.slice(5)];s.draw=s.deck.slice(5);s.discard=[];s.exhaust=[];s.energy=2;s.player.block=8;s.enemies[0].poison=3;applyDamage(s,s.enemies[0],9);s.log=['You play Ember Toll → 9 damage. Cinder Moth intends ⚔ 14.'];}

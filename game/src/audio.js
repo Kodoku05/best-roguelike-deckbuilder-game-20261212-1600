@@ -1,0 +1,10 @@
+let ctx,master,muted=false,ambientStarted=false;
+export const audioState={created:false,started:false,muted:false};
+export function startAudio(){if(!ctx){const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)return;ctx=new Audio();master=ctx.createGain();master.gain.value=muted?0:.16;master.connect(ctx.destination);audioState.created=true;console.info('ASHFALL AudioContext created');}ctx.resume();audioState.started=true;if(!ambientStarted){ambientStarted=true;ambient();}}
+function tone(freq=220,duration=.12,type='sine',gain=.3,slide=0){if(!ctx||muted)return;let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,ctx.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,ctx.currentTime+duration);g.gain.setValueAtTime(gain,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);o.connect(g);g.connect(master);o.start();o.stop(ctx.currentTime+duration);}
+export function ambient(){if(!ctx)return;for(const f of [55,82.41,110,164.81]){let o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;g.gain.value=.045;o.connect(g);g.connect(master);o.start();}}
+export const playCardSound=()=>{tone(330,.16,'triangle',.4,660);tone(165,.24,'sine',.2);};
+export const playHit=()=>tone(120,.18,'sawtooth',.35,35);
+export const playBlock=()=>tone(580,.25,'triangle',.4,220);
+export function sound(kind){if(kind==='card')playCardSound();else if(kind==='hit'||kind==='intent')playHit();else if(kind==='block')playBlock();else if(kind==='poison')tone(180,.35,'sine',.4,440);else if(kind==='draw')tone(680,.09,'triangle',.15,420);else if(kind==='end')tone(220,.5,'sine',.4,110);else if(kind==='victory'){[330,440,660].forEach((f,i)=>setTimeout(()=>tone(f,.6,'triangle',.3),i*100));}else if(kind==='defeat')tone(110,1,'sawtooth',.2,30);else tone(420,.06,'sine',.15);}
+export function setMuted(value){muted=value;audioState.muted=value;if(master)master.gain.setValueAtTime(muted?0:.16,ctx.currentTime);return muted;}
